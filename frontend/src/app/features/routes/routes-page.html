@@ -1,0 +1,151 @@
+<div class="page-title">
+  <h1 #title tabindex="-1">Routes</h1>
+  @if (session.isOwner()) {
+    <button type="button" class="primary" (click)="open('new')">New route</button>
+  }
+</div>
+
+@if (error() && !editing() && !deleting()) {
+  <p class="alert" role="alert">{{ error() }}</p>
+}
+
+<app-load-state
+  [loading]="routes.isLoading() && !routes.hasValue()"
+  [error]="routes.error()"
+  (retry)="routes.reload()"
+/>
+
+@if (routes.hasValue()) {
+  @if (routes.value().length === 0) {
+    <p class="state">No routes yet.</p>
+  } @else {
+    <div class="table-scroll" tabindex="0" role="region" aria-label="Routes">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Path</th>
+            <th scope="col">Target URL</th>
+            <th scope="col">Methods</th>
+            <th scope="col">Limit per minute</th>
+            <th scope="col">Status</th>
+            <th scope="col">Updated</th>
+            @if (session.isOwner()) {
+              <th scope="col">Actions</th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (route of routes.value(); track route.id) {
+            <tr>
+              <th scope="row">{{ route.path }}</th>
+              <td class="wrap">{{ route.targetUrl }}</td>
+              <td>{{ route.methods.join(', ') }}</td>
+              <td>{{ route.rateLimitPerMinute }}</td>
+              <td>{{ route.enabled ? 'Enabled' : 'Disabled' }}</td>
+              <td>{{ route.updatedAt | localTime }}</td>
+              @if (session.isOwner()) {
+                <td class="actions">
+                  <button
+                    type="button"
+                    (click)="open(route)"
+                    [attr.aria-label]="'Edit ' + route.path"
+                  >
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    [disabled]="busy()"
+                    (click)="setEnabled(route, !route.enabled)"
+                    [attr.aria-label]="(route.enabled ? 'Disable ' : 'Enable ') + route.path"
+                  >
+                    {{ route.enabled ? 'Disable' : 'Enable' }}
+                  </button>
+                  <button
+                    type="button"
+                    class="danger"
+                    (click)="askDelete(route)"
+                    [attr.aria-label]="'Delete ' + route.path"
+                  >
+                    Delete
+                  </button>
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+}
+
+@if (editing(); as current) {
+  <app-dialog
+    [heading]="current === 'new' ? 'New route' : 'Edit route'"
+    [dismissible]="!busy()"
+    (dismissed)="editing.set(null)"
+  >
+    <form [formGroup]="form" (ngSubmit)="save()">
+      <label for="path">Path</label>
+      <input id="path" formControlName="path" placeholder="/orders" maxlength="200" required />
+      <label for="target">Target URL</label>
+      <input
+        id="target"
+        type="url"
+        formControlName="targetUrl"
+        placeholder="https://api.example.com"
+        maxlength="2000"
+        required
+      />
+      <fieldset>
+        <legend>Methods</legend>
+        @for (method of methods; track method) {
+          <label class="check">
+            <input
+              type="checkbox"
+              [checked]="chosen().has(method)"
+              (change)="toggleMethod(method)"
+            />
+            {{ method }}
+          </label>
+        }
+      </fieldset>
+      <label for="limit">Requests per minute, per API key</label>
+      <input
+        id="limit"
+        type="number"
+        formControlName="rateLimitPerMinute"
+        min="1"
+        max="100000"
+        required
+      />
+      <label class="check"><input type="checkbox" formControlName="enabled" /> Enabled</label>
+      @if (error()) {
+        <p class="alert" role="alert">{{ error() }}</p>
+      }
+      <div class="buttons">
+        <button type="submit" class="primary" [disabled]="busy()">Save</button>
+        @if (conflict() && current !== 'new') {
+          <button type="button" (click)="loadLatest()">Load latest version</button>
+        }
+        <button type="button" [disabled]="busy()" (click)="editing.set(null)">Cancel</button>
+      </div>
+    </form>
+  </app-dialog>
+}
+
+@if (deleting(); as route) {
+  <app-dialog heading="Delete route?" [dismissible]="!busy()" (dismissed)="deleting.set(null)">
+    <p>
+      Requests to <strong>{{ route.path }}</strong> will stop working. This cannot be undone.
+    </p>
+    @if (error()) {
+      <p class="alert" role="alert">{{ error() }}</p>
+    }
+    <div class="buttons">
+      <button type="button" (click)="deleting.set(null)" [disabled]="busy()">Cancel</button>
+      <button type="button" class="danger" (click)="remove(route)" [disabled]="busy()">
+        Delete route
+      </button>
+    </div>
+  </app-dialog>
+}

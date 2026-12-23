@@ -45,6 +45,9 @@ add the four apps to docker-compose.yml under the profile "apps" with health-bas
 Also: add a trusted-proxy setting for client IPs (gateway and user-service use the connection address
 for their limits, so behind a proxy every client looks the same; trust forwarded headers only from the
 proxy), and Nginx must never expose /internal.
+Nginx needs the same API routing as the dev proxy (frontend/proxy.conf.json): /api/analytics/ to
+analytics-service and the rest of /api/ to user-service, both with the trailing slash, and Angular
+routes such as /api-keys falling back to index.html.
 Done when: `docker compose --profile apps up --build` serves a signup-to-proxied-request flow,
 and README explains how to run it. Show me the plan first.
 
