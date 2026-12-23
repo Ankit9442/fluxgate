@@ -42,6 +42,9 @@ Done when: build and tests pass and you have listed the manual checks for me. Sh
 On branch feat/docker add multi-stage, non-root Dockerfiles for gateway, user-service,
 analytics-service and frontend (Nginx), all built from the repository root; add .dockerignore;
 add the four apps to docker-compose.yml under the profile "apps" with health-based depends_on.
+Also: add a trusted-proxy setting for client IPs (gateway and user-service use the connection address
+for their limits, so behind a proxy every client looks the same; trust forwarded headers only from the
+proxy), and Nginx must never expose /internal.
 Done when: `docker compose --profile apps up --build` serves a signup-to-proxied-request flow,
 and README explains how to run it. Show me the plan first.
 
