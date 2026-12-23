@@ -41,4 +41,9 @@ public final class Gate {
     public static OrgRoute route(ServerWebExchange exchange) {
         return exchange.getRequiredAttribute(ROUTE);
     }
+
+    /** Null if the request was rejected before a route was found. */
+    public static OrgRoute matchedRoute(ServerWebExchange exchange) {
+        return exchange.getAttribute(ROUTE);
+    }
 }

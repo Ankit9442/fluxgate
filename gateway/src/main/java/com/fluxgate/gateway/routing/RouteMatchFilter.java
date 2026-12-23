@@ -36,11 +36,12 @@ class RouteMatchFilter implements GlobalFilter, Ordered {
             if (match.isEmpty()) {
                 return Mono.error(new GateException(HttpStatus.NOT_FOUND, "No route matches this path"));
             }
+            // Set before the method check, so that a 405 counts as a request to this route
+            Gate.route(exchange, match.get());
             if (!match.get().methods().contains(method)) {
                 return Mono.error(new GateException(HttpStatus.METHOD_NOT_ALLOWED,
                         "This route does not allow " + method));
             }
-            Gate.route(exchange, match.get());
             return chain.filter(exchange);
         });
     }

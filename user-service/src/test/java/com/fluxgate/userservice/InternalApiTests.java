@@ -67,6 +67,55 @@ class InternalApiTests extends AbstractIntegrationTest {
         assertThat(send(trusted(get("/api/routes"))).getStatus()).isEqualTo(401);
     }
 
+    @Test
+    void tellsAnalyticsWhetherAUserIsStillAMember() throws Exception {
+        var owner = signup();
+        var member = addMember(owner, "MEMBER");
+        String orgId = orgId(owner);
+        String userId = read(send(as(member, get("/api/me"))), "$.id");
+
+        assertThat(InternalApiTests.<Boolean>read(userStatus(orgId, userId), "$.active")).isTrue();
+        // The same user asked for under another organization
+        assertThat(InternalApiTests.<Boolean>read(userStatus(orgId(signup()), userId), "$.active")).isFalse();
+
+        send(as(owner, delete("/api/members/" + userId)));
+        assertThat(InternalApiTests.<Boolean>read(userStatus(orgId, userId), "$.active")).isFalse();
+    }
+
+    @Test
+    void theGatewayCredentialDoesNotOpenTheUserStatusEndpoint() throws Exception {
+        var owner = signup();
+        String url = InternalApi.USER_STATUS_PATH.replace("{orgId}", orgId(owner))
+                .replace("{userId}", UUID.randomUUID().toString());
+
+        assertThat(send(get(url).header(InternalApi.TOKEN_HEADER, ANALYTICS_TOKEN)).getStatus()).isEqualTo(200);
+        assertThat(List.of(send(trusted(get(url))), send(get(url)), send(as(owner, get(url)))))
+                .extracting(MockHttpServletResponse::getStatus)
+                .containsOnly(401);
+    }
+
+    @Test
+    void theAnalyticsCredentialOpensNothingElse() throws Exception {
+        String orgId = UUID.randomUUID().toString();
+        var requests = List.of(
+                get(InternalApi.ORG_ROUTES_PATH.replace("{orgId}", orgId)),
+                json(post(InternalApi.RESOLVE_API_KEY_PATH), "{\"keyHash\":\"%s\"}".formatted("a".repeat(64))),
+                get("/internal/anything"),
+                get("/internal/orgs/" + orgId + "/users"),
+                get("/internal/orgs/" + orgId + "/users/x/y"),
+                get("/api/routes"),
+                get("/api/members"));
+
+        for (var request : requests) {
+            assertThat(send(request.header(InternalApi.TOKEN_HEADER, ANALYTICS_TOKEN)).getStatus()).isEqualTo(401);
+        }
+    }
+
+    private MockHttpServletResponse userStatus(String orgId, String userId) throws Exception {
+        return send(get(InternalApi.USER_STATUS_PATH, orgId, userId)
+                .header(InternalApi.TOKEN_HEADER, ANALYTICS_TOKEN));
+    }
+
     private MockHttpServletResponse resolve(String keyHash) throws Exception {
         return send(trusted(json(post(InternalApi.RESOLVE_API_KEY_PATH), "{\"keyHash\":\"%s\"}".formatted(keyHash))));
     }

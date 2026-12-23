@@ -11,7 +11,8 @@ import org.springframework.util.unit.DataSize;
 public record GatewayProperties(URI userServiceUrl, String internalToken, Set<String> allowedHosts,
         Duration userServiceTimeout, Duration cacheTtl, Duration unknownKeyTtl, Duration redisTimeout,
         int authFailureLimit, Duration authFailureWindow, Duration idempotencyLease, Duration idempotencyTtl,
-        Duration idempotencyBodyTimeout, DataSize maxRequestBody, DataSize maxStoredResponse) {
+        Duration idempotencyBodyTimeout, DataSize maxRequestBody, DataSize maxStoredResponse,
+        int usageBuffer) {
 
     public GatewayProperties {
         // An unset variable can arrive here as the unresolved placeholder

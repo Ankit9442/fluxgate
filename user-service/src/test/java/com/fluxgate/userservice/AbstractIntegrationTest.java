@@ -66,6 +66,7 @@ abstract class AbstractIntegrationTest {
     }
 
     static final String INTERNAL_TOKEN = "test-internal-token-0123456789abcdef";
+    static final String ANALYTICS_TOKEN = "test-analytics-token-0123456789abcdef";
 
     private static final String PRIVATE_KEY = generateKey();
 
@@ -73,6 +74,7 @@ abstract class AbstractIntegrationTest {
     static void signingKey(DynamicPropertyRegistry registry) {
         registry.add("JWT_PRIVATE_KEY", () -> PRIVATE_KEY);
         registry.add("FLUXGATE_INTERNAL_TOKEN", () -> INTERNAL_TOKEN);
+        registry.add("FLUXGATE_ANALYTICS_TOKEN", () -> ANALYTICS_TOKEN);
     }
 
     @TestConfiguration
