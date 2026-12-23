@@ -1,1 +1,282 @@
-/* You can add global styles to this file, and also import other style files */
+:root {
+  --ink: #1b1f24;
+  --muted: #57606a;
+  --line: #d0d7de;
+  --surface: #fff;
+  --page: #f6f8fa;
+  --accent: #1757ac;
+  --danger: #b3261e;
+  color-scheme: light;
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+  color: var(--ink);
+  background: var(--page);
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+}
+h1 {
+  font-size: 1.5rem;
+}
+h2 {
+  font-size: 1.15rem;
+}
+a {
+  color: var(--accent);
+}
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.skip-link {
+  position: absolute;
+  left: -999px;
+}
+.skip-link:focus {
+  left: 0.5rem;
+  top: 0.5rem;
+  z-index: 1;
+  background: var(--surface);
+  padding: 0.5rem;
+}
+
+.app-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.5rem;
+  padding: 0.75rem 1rem;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+.brand {
+  font-weight: 700;
+}
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+nav a {
+  padding: 0.4rem 0.75rem;
+  border-radius: 6px;
+  text-decoration: none;
+}
+nav a.active {
+  background: var(--accent);
+  color: #fff;
+}
+.who {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+main {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+.page-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 1rem;
+  margin: 0 0 1rem;
+}
+.narrow {
+  max-width: 24rem;
+  margin: 2rem auto;
+}
+.state {
+  text-align: center;
+  color: var(--muted);
+  padding: 2rem 1rem;
+}
+.alert {
+  color: var(--danger);
+  border-left: 4px solid var(--danger);
+  padding-left: 0.75rem;
+}
+.notice {
+  background: #fff8e1;
+  border: 1px solid #e3c567;
+  border-radius: 6px;
+  padding: 0.5rem 0.75rem;
+}
+
+button,
+input,
+select {
+  font: inherit;
+}
+button {
+  padding: 0.4rem 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+}
+button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+button.primary,
+button[aria-pressed='true'] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+button.danger {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+input:not([type='checkbox']),
+select {
+  padding: 0.45rem;
+  border: 1px solid #8c959f;
+  border-radius: 6px;
+  max-width: 100%;
+}
+fieldset {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+}
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+small,
+.sub {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+dialog {
+  width: min(30rem, calc(100vw - 2rem));
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 1.25rem;
+}
+dialog::backdrop {
+  background: rgb(0 0 0 / 45%);
+}
+.secret {
+  display: block;
+  padding: 0.6rem;
+  background: var(--page);
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.table-scroll {
+  overflow-x: auto;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.table-scroll.tall {
+  max-height: 20rem;
+  overflow: auto;
+  margin-top: 0.5rem;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+th,
+td {
+  text-align: left;
+  padding: 0.55rem 0.75rem;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+thead th {
+  color: var(--muted);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.wrap {
+  overflow-wrap: anywhere;
+  min-width: 12rem;
+}
+.actions {
+  white-space: nowrap;
+}
+.actions button {
+  margin-right: 0.25rem;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+.filters .buttons {
+  margin: 0;
+}
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 1rem;
+  margin: 0 0 1rem;
+}
+.tiles .card {
+  margin: 0;
+}
+.tiles dt {
+  color: var(--muted);
+}
+.tiles dd {
+  margin: 0;
+  font-size: 1.6rem;
+}
+.tiles dd.sub {
+  font-size: 0.8rem;
+}
+figure {
+  min-width: 0;
+}
+figcaption {
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+}
+.chart {
+  position: relative;
+  height: 16rem;
+}

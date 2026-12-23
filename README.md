@@ -142,3 +142,17 @@ npm ci
 npm start                     # http://localhost:4200
 npm test -- --watch=false
 ```
+
+The dashboard needs user-service on 8081 and analytics-service on 8082. The dev server proxies
+`/api/analytics/` to analytics-service and the rest of `/api/` to user-service
+(`frontend/proxy.conf.json`), so the browser sees one origin and the services need no CORS.
+
+The access token is kept in memory only. A reload restores the session from the HttpOnly refresh
+cookie, and the Web Locks API lets only one tab refresh at a time, so use `localhost` or HTTPS.
+
+**Known limitation:** reloading while a token refresh is in flight can still sign you out on a slow
+connection. The refresh request uses `keepalive`, so the browser still receives the new cookie, but
+the reloaded page may send the old one before it arrives. The server treats that as a stolen token
+and ends the session; log in again. A browser crash or a lost response can do the same.
+If your browser rejects the Secure cookie on `http://localhost` (Safari may), start user-service
+with `AUTH_COOKIE_SECURE=false`.
