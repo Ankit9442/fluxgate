@@ -24,6 +24,8 @@ as specified in CLAUDE.md, timeouts and a circuit breaker.
 Decide with me first: what happens when Redis is down (reject or allow).
 Done when: tests cover route changes without restart, concurrent requests over the limit,
 and concurrent duplicate Idempotency-Keys. Show me the plan first.
+Also: throttle failed logins in user-service using Redis, and re-check SSRF rules in the gateway at
+connect time (every resolved address, no redirects), because DNS can change after a route is saved.
 
 ## Phase 4 - Analytics
 On branch feat/analytics: the gateway publishes a usage event per request without blocking it;
