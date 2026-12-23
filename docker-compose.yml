@@ -45,5 +45,85 @@ services:
       timeout: 10s
       retries: 10
 
+  # The applications start only with `--profile apps`. Secrets default to empty here so that
+  # `docker compose up -d` works without them; each service refuses to start if one it needs is empty.
+  gateway:
+    build: { context: ., dockerfile: gateway/Dockerfile }
+    profiles: [apps]
+    ports: ["127.0.0.1:8080:8080"]
+    environment:
+      REDIS_HOST: redis
+      KAFKA_BOOTSTRAP_SERVERS: kafka:19092
+      USER_SERVICE_URL: http://user-service:8081
+      FLUXGATE_INTERNAL_TOKEN: ${FLUXGATE_INTERNAL_TOKEN:-}
+      # Clients reach the gateway directly, so it trusts no proxy
+      TRUSTED_PROXY: ""
+      SSRF_ALLOWED_HOSTS: ""
+    depends_on:
+      redis: { condition: service_healthy }
+      kafka: { condition: service_healthy }
+      user-service: { condition: service_healthy }
+
+  user-service:
+    build: { context: ., dockerfile: user-service/Dockerfile }
+    profiles: [apps]
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: ${POSTGRES_DB:-fluxgate}
+      POSTGRES_USER: ${POSTGRES_USER:-fluxgate}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      REDIS_HOST: redis
+      KAFKA_BOOTSTRAP_SERVERS: kafka:19092
+      JWT_PRIVATE_KEY: ${JWT_PRIVATE_KEY:-}
+      FLUXGATE_INTERNAL_TOKEN: ${FLUXGATE_INTERNAL_TOKEN:-}
+      FLUXGATE_ANALYTICS_TOKEN: ${FLUXGATE_ANALYTICS_TOKEN:-}
+      AUTH_COOKIE_SECURE: ${AUTH_COOKIE_SECURE:-true}
+      # Only Nginx's address: the same variable that assigns it below
+      TRUSTED_PROXY: ${NGINX_IP:-172.30.80.10}
+      SSRF_ALLOWED_HOSTS: ""
+    networks: [default, web]
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      kafka: { condition: service_healthy }
+
+  analytics-service:
+    build: { context: ., dockerfile: analytics-service/Dockerfile }
+    profiles: [apps]
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: ${POSTGRES_DB:-fluxgate}
+      POSTGRES_USER: ${POSTGRES_USER:-fluxgate}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:19092
+      USER_SERVICE_URL: http://user-service:8081
+      FLUXGATE_ANALYTICS_TOKEN: ${FLUXGATE_ANALYTICS_TOKEN:-}
+    networks: [default, web]
+    depends_on:
+      postgres: { condition: service_healthy }
+      kafka: { condition: service_healthy }
+      user-service: { condition: service_healthy }
+
+  frontend:
+    build: { context: ., dockerfile: frontend/Dockerfile }
+    profiles: [apps]
+    ports: ["127.0.0.1:8088:8080"]
+    networks:
+      web:
+        ipv4_address: ${NGINX_IP:-172.30.80.10}
+    depends_on:
+      user-service: { condition: service_healthy }
+      analytics-service: { condition: service_healthy }
+
+networks:
+  # Between Nginx and the two services it proxies to. A second copy of this project on the same
+  # machine needs its own APPS_SUBNET and NGINX_IP.
+  web:
+    ipam:
+      config:
+        - subnet: ${APPS_SUBNET:-172.30.80.0/24}
+
 volumes:
   pgdata:

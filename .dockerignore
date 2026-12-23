@@ -1,0 +1,22 @@
+# Secrets
+**/.env
+**/.env.*
+**/*.pem
+**/*.key
+**/*.p12
+**/*.jks
+**/*.pfx
+**/secrets
+**/application-local.properties
+
+# History, build output and local tooling
+.git
+**/target
+**/node_modules
+**/dist
+**/.angular
+**/coverage
+**/*.log
+.claude
+.idea
+.vscode

@@ -16,7 +16,8 @@ public record GatewayProperties(URI userServiceUrl, String internalToken, Set<St
 
     public GatewayProperties {
         // An unset variable can arrive here as the unresolved placeholder
-        if (internalToken == null || internalToken.length() < 32 || internalToken.startsWith("${")) {
+        if (internalToken == null || internalToken.isBlank() || internalToken.length() < 32
+                || internalToken.startsWith("${")) {
             throw new IllegalStateException("FLUXGATE_INTERNAL_TOKEN must be set to at least 32 characters");
         }
         allowedHosts = allowedHosts == null ? Set.of() : allowedHosts;

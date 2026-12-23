@@ -25,6 +25,12 @@ class RequestGuardFilter implements GlobalFilter, Ordered {
 
     private static final List<String> STRIPPED_PREFIXES = List.of("x-fluxgate-", "x-internal-", "x-forwarded-");
 
+    private final ClientAddress clientAddress;
+
+    RequestGuardFilter(ClientAddress clientAddress) {
+        this.clientAddress = clientAddress;
+    }
+
     @Override
     public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
         var request = exchange.getRequest();
@@ -34,6 +40,10 @@ class RequestGuardFilter implements GlobalFilter, Ordered {
         if (AMBIGUOUS_PATH.matcher(request.getURI().getRawPath()).find()) {
             return Mono.error(new GateException(HttpStatus.BAD_REQUEST, "The request path is not allowed"));
         }
+        // Read before X-Forwarded-For is removed below
+        var remote = request.getRemoteAddress();
+        Gate.clientIp(exchange, remote == null ? "unknown"
+                : clientAddress.of(remote.getAddress(), request.getHeaders().getOrEmpty("X-Forwarded-For")));
         var cleaned = request.mutate().headers(headers -> List.copyOf(headers.headerNames()).forEach(name -> {
             String lower = name.toLowerCase(Locale.ROOT);
             if (lower.equals("forwarded") || lower.equals("x-real-ip")

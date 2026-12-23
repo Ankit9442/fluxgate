@@ -1,0 +1,24 @@
+# Adds a local API to route to. It is the only private host the SSRF check lets through, and only
+# while this file is in use:
+#   docker compose -f docker-compose.yml -f docker-compose.demo.yml --profile apps up --build
+services:
+  demo-upstream:
+    image: nginxinc/nginx-unprivileged:stable-alpine
+    profiles: [apps]
+    volumes: ["./demo/upstream.conf:/etc/nginx/conf.d/default.conf:ro"]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8080/"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  user-service:
+    environment:
+      SSRF_ALLOWED_HOSTS: demo-upstream
+
+  gateway:
+    environment:
+      SSRF_ALLOWED_HOSTS: demo-upstream
+    depends_on:
+      demo-upstream:
+        condition: service_healthy
