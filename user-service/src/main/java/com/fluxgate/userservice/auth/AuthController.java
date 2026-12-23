@@ -6,6 +6,7 @@ import java.util.Map;
 import com.fluxgate.userservice.config.AuthProperties;
 import com.nimbusds.jose.jwk.JWKSet;
 import com.nimbusds.jose.jwk.RSAKey;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 
 import org.springframework.http.HttpHeaders;
@@ -39,8 +40,9 @@ class AuthController {
     }
 
     @PostMapping("/api/auth/login")
-    ResponseEntity<AuthDtos.AccessToken> login(@Valid @RequestBody AuthDtos.Login request) {
-        return respond(HttpStatus.OK, auth.login(request));
+    ResponseEntity<AuthDtos.AccessToken> login(@Valid @RequestBody AuthDtos.Login request,
+            HttpServletRequest http) {
+        return respond(HttpStatus.OK, auth.login(request, http.getRemoteAddr()));
     }
 
     @PostMapping("/api/auth/refresh")

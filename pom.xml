@@ -18,6 +18,7 @@
 
     <modules>
         <module>common</module>
+        <module>ssrf-guard</module>
         <module>gateway</module>
         <module>user-service</module>
         <module>analytics-service</module>
@@ -42,6 +43,11 @@
             <dependency>
                 <groupId>com.fluxgate</groupId>
                 <artifactId>common</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.fluxgate</groupId>
+                <artifactId>ssrf-guard</artifactId>
                 <version>${project.version}</version>
             </dependency>
         </dependencies>

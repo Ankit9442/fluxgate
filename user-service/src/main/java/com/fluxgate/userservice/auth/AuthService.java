@@ -29,11 +29,14 @@ class AuthService {
     private final TokenIssuer tokenIssuer;
     private final PasswordEncoder passwordEncoder;
     private final TransactionTemplate transaction;
+    private final LoginThrottle throttle;
     /** Compared against when the email is unknown, so both failures take the same time. */
     private final String dummyHash;
 
     AuthService(UserRepository users, OrganizationRepository organizations, RefreshTokenRepository refreshTokens,
-            TokenIssuer tokenIssuer, PasswordEncoder passwordEncoder, TransactionTemplate transaction) {
+            TokenIssuer tokenIssuer, PasswordEncoder passwordEncoder, TransactionTemplate transaction,
+            LoginThrottle throttle) {
+        this.throttle = throttle;
         this.users = users;
         this.organizations = organizations;
         this.refreshTokens = refreshTokens;
@@ -56,13 +59,16 @@ class AuthService {
         });
     }
 
-    Session login(AuthDtos.Login request) {
-        var user = users.findByEmailAndRemovedAtIsNull(Emails.normalize(request.email()));
+    Session login(AuthDtos.Login request, String clientIp) {
+        String email = Emails.normalize(request.email());
+        throttle.reserve(email, clientIp);
+        var user = users.findByEmailAndRemovedAtIsNull(email);
         boolean matches = passwordEncoder.matches(request.password(),
                 user.map(User::getPasswordHash).orElse(dummyHash));
         if (user.isEmpty() || !matches) {
             throw invalidCredentials();
         }
+        throttle.succeeded(email, clientIp);
         return transaction.execute(status -> users.lockActive(user.get().getId(), user.get().getOrgId())
                 .map(tokenIssuer::newSession)
                 .orElseThrow(AuthService::invalidCredentials));

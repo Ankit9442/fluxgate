@@ -1,11 +1,12 @@
-package com.fluxgate.userservice.ssrf;
+package com.fluxgate.ssrfguard;
 
 import java.net.InetAddress;
 import java.net.UnknownHostException;
 import java.util.List;
 import java.util.stream.Stream;
 
-final class PublicAddresses {
+/** Which IP addresses a route target may use. Shared by user-service (on save) and gateway (on connect). */
+public final class PublicAddresses {
 
     private static final List<Range> BLOCKED_V4 = ranges(
             "0.0.0.0/8", "10.0.0.0/8", "100.64.0.0/10", "127.0.0.0/8", "169.254.0.0/16", "172.16.0.0/12",
@@ -23,7 +24,7 @@ final class PublicAddresses {
     private PublicAddresses() {
     }
 
-    static boolean isPublic(InetAddress address) {
+    public static boolean isPublic(InetAddress address) {
         byte[] bytes = address.getAddress();
         if (bytes.length == 4) {
             return BLOCKED_V4.stream().noneMatch(range -> range.contains(bytes));

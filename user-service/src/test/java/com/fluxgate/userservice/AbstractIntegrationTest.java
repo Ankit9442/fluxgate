@@ -37,6 +37,8 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.testcontainers.containers.GenericContainer;
+import org.testcontainers.kafka.KafkaContainer;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
@@ -51,15 +53,26 @@ abstract class AbstractIntegrationTest {
     @ServiceConnection
     static final PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:18");
 
+    @ServiceConnection(name = "redis")
+    static final GenericContainer<?> redis = new GenericContainer<>("redis:8-alpine").withExposedPorts(6379);
+
+    @ServiceConnection
+    static final KafkaContainer kafka = new KafkaContainer("apache/kafka:4.3.2");
+
     static {
         postgres.start();
+        redis.start();
+        kafka.start();
     }
+
+    static final String INTERNAL_TOKEN = "test-internal-token-0123456789abcdef";
 
     private static final String PRIVATE_KEY = generateKey();
 
     @DynamicPropertySource
     static void signingKey(DynamicPropertyRegistry registry) {
         registry.add("JWT_PRIVATE_KEY", () -> PRIVATE_KEY);
+        registry.add("FLUXGATE_INTERNAL_TOKEN", () -> INTERNAL_TOKEN);
     }
 
     @TestConfiguration

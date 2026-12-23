@@ -5,7 +5,7 @@ Plug-play-api-gateway
 Needs JDK 21 (`JAVA_HOME` must point to it), Node 24 and Docker.
 
 ```bash
-cp .env.example .env          # then set POSTGRES_PASSWORD and JWT_PRIVATE_KEY (see below)
+cp .env.example .env          # then set POSTGRES_PASSWORD, JWT_PRIVATE_KEY and FLUXGATE_INTERNAL_TOKEN (see below)
 docker compose up -d
 ./mvnw -B verify
 ```
@@ -55,6 +55,39 @@ java -jar user-service/target/user-service-0.0.1-SNAPSHOT.jar
 Changing the key makes existing access tokens invalid; clients get new ones by refreshing.
 
 For local route targets such as `http://localhost:9000`, set `SSRF_ALLOWED_HOSTS=localhost`.
+
+## Internal service credential
+
+user-service and gateway will not start without `FLUXGATE_INTERNAL_TOKEN`, a random secret of at least 32
+characters that the gateway sends on `/internal/**` calls. Put one in `.env`:
+
+```bash
+echo "FLUXGATE_INTERNAL_TOKEN=$(openssl rand -hex 32)" >> .env
+```
+
+## Calling an API through the gateway
+
+Create a route (for example path `/orders`) and an API key in user-service, then:
+
+```bash
+curl -H "X-API-Key: fg_..." http://localhost:8080/orders/42
+```
+
+The route's path is replaced by its target URL, and the rest of the path and the query are appended.
+The API key is not forwarded; `Authorization` is.
+
+- **Rate limit:** per API key and route. Over the limit returns 429 with `Retry-After`.
+- **Idempotency:** send `Idempotency-Key` to make retries safe. A repeat replays the stored response
+  (`Idempotency-Replayed: true`); 422 means the key was used for a different request, 409 that the
+  first one is still in progress or its response was too large to keep. Bodies are limited to 1 MB.
+  "A different request" includes different `Authorization` or `Cookie` headers, so one caller cannot
+  replay another's response. **Targets that authenticate with other custom headers are not covered:**
+  two callers sharing an API key and an `Idempotency-Key`, with otherwise identical requests, would get
+  the same stored response. Such callers must use distinct `Idempotency-Key` values, such as UUIDs.
+  After a timeout or crash the outcome is unknown: the key is usable again after 60 seconds, so the
+  target may run the request twice unless it also checks the key.
+- **If Redis is down:** requests are not rate limited, and requests with `Idempotency-Key` get 503.
+- **If user-service or Kafka is down:** cached keys and routes work for up to 60 seconds.
 
 ## Frontend
 

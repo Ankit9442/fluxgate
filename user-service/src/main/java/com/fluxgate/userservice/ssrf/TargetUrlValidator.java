@@ -9,6 +9,7 @@ import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
+import com.fluxgate.ssrfguard.PublicAddresses;
 import com.fluxgate.userservice.web.ApiException;
 
 /**

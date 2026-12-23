@@ -18,6 +18,14 @@
             <artifactId>common</artifactId>
         </dependency>
         <dependency>
+            <groupId>com.fluxgate</groupId>
+            <artifactId>ssrf-guard</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.cloud</groupId>
+            <artifactId>spring-cloud-starter-circuitbreaker-reactor-resilience4j</artifactId>
+        </dependency>
+        <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-actuator</artifactId>
         </dependency>

@@ -2,10 +2,15 @@ package com.fluxgate.userservice.route;
 
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
+import com.fluxgate.common.events.RoutesChanged;
+import com.fluxgate.common.internal.OrgRoute;
+import com.fluxgate.common.internal.OrgRoutes;
 import com.fluxgate.userservice.ssrf.TargetUrlValidator;
 import com.fluxgate.userservice.web.ApiException;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -16,8 +21,11 @@ public class RouteService {
     private final RouteRepository routes;
     private final TargetUrlValidator targetUrls;
     private final TransactionTemplate transaction;
+    private final ApplicationEventPublisher events;
 
-    RouteService(RouteRepository routes, TargetUrlValidator targetUrls, TransactionTemplate transaction) {
+    RouteService(RouteRepository routes, TargetUrlValidator targetUrls, TransactionTemplate transaction,
+            ApplicationEventPublisher events) {
+        this.events = events;
         this.routes = routes;
         this.targetUrls = targetUrls;
         this.transaction = transaction;
@@ -25,6 +33,16 @@ public class RouteService {
 
     public List<RouteDtos.RouteView> list(UUID orgId) {
         return routes.findByOrgIdOrderByPath(orgId).stream().map(RouteDtos.RouteView::from).toList();
+    }
+
+    /** What the gateway serves for one organization. */
+    public OrgRoutes enabledRoutes(UUID orgId) {
+        return new OrgRoutes(routes.findByOrgIdOrderByPath(orgId).stream()
+                .filter(Route::isEnabled)
+                .map(route -> new OrgRoute(route.getId(), route.getPath(), route.getTargetUrl(),
+                        route.getMethods().stream().map(Enum::name).collect(Collectors.toSet()),
+                        route.getRateLimitPerMinute()))
+                .toList());
     }
 
     public RouteDtos.RouteView get(UUID orgId, UUID id) {
@@ -39,7 +57,9 @@ public class RouteService {
             var route = new Route(orgId);
             route.change(request.path(), request.targetUrl(), request.methods(), request.rateLimitPerMinute(),
                     request.enabled() == null || request.enabled());
-            return RouteDtos.RouteView.from(routes.saveAndFlush(route));
+            var saved = routes.saveAndFlush(route);
+            events.publishEvent(new RoutesChanged(orgId));
+            return RouteDtos.RouteView.from(saved);
         });
     }
 
@@ -58,12 +78,16 @@ public class RouteService {
             route.change(request.path(), request.targetUrl(), request.methods(), request.rateLimitPerMinute(),
                     request.enabled());
             routes.flush();
+            events.publishEvent(new RoutesChanged(orgId));
             return RouteDtos.RouteView.from(route);
         });
     }
 
     public void delete(UUID orgId, UUID id) {
-        transaction.executeWithoutResult(status -> routes.delete(find(orgId, id)));
+        transaction.executeWithoutResult(status -> {
+            routes.delete(find(orgId, id));
+            events.publishEvent(new RoutesChanged(orgId));
+        });
     }
 
     private Route find(UUID orgId, UUID id) {
