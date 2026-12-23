@@ -11,6 +11,7 @@ through the gateway with rate limiting, idempotency and usage analytics.
 ## Layout
 - pom.xml            parent POM (dependency management only), Maven wrapper at root
 - common/            shared DTOs and event contracts only, no business logic
+- ssrf-guard/        which IP addresses a route target may use; used by user-service and gateway
 - gateway/           Spring Cloud Gateway (WebFlux). "Gate Engine" filters. No JPA, no blocking calls
 - user-service/      orgs, users, login, API keys, route management (Spring MVC + JPA)
 - analytics-service/ consumes usage events from Kafka, serves statistics (Spring MVC + JPA)
@@ -32,8 +33,10 @@ through the gateway with rate limiting, idempotency and usage analytics.
 ## Security
 - This repository is PUBLIC. Never commit secrets. Config comes from environment variables; see .env.example.
 - Passwords hashed with BCrypt. API keys stored hashed and shown once.
-- Validate route target URLs to block SSRF (loopback, private and link-local addresses, metadata IPs);
+- Validate route target URLs to block SSRF (loopback, private and link-local addresses, metadata IPs),
+  on save in user-service and at connect time in the gateway. The address rules live only in ssrf-guard;
   allow-list hosts for local development.
+- Internal service endpoints (/internal/**) require the credential in FLUXGATE_INTERNAL_TOKEN.
 - The gateway strips client-supplied internal identity headers.
 
 ## Commands

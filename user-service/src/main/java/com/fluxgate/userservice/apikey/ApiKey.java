@@ -46,6 +46,10 @@ public class ApiKey {
         return id;
     }
 
+    String getKeyHash() {
+        return keyHash;
+    }
+
     UUID getOrgId() {
         return orgId;
     }

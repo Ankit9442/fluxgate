@@ -5,7 +5,7 @@ Plug-play-api-gateway
 Needs JDK 21 (`JAVA_HOME` must point to it), Node 24 and Docker.
 
 ```bash
-cp .env.example .env          # then set POSTGRES_PASSWORD and JWT_PRIVATE_KEY (see below)
+cp .env.example .env          # then set POSTGRES_PASSWORD, JWT_PRIVATE_KEY and FLUXGATE_INTERNAL_TOKEN (see below)
 docker compose up -d
 ./mvnw -B verify
 ```
@@ -55,6 +55,15 @@ java -jar user-service/target/user-service-0.0.1-SNAPSHOT.jar
 Changing the key makes existing access tokens invalid; clients get new ones by refreshing.
 
 For local route targets such as `http://localhost:9000`, set `SSRF_ALLOWED_HOSTS=localhost`.
+
+## Internal service credential
+
+user-service will not start without `FLUXGATE_INTERNAL_TOKEN`, a random secret of at least 32
+characters that the gateway sends on `/internal/**` calls. Put one in `.env`:
+
+```bash
+echo "FLUXGATE_INTERNAL_TOKEN=$(openssl rand -hex 32)" >> .env
+```
 
 ## Frontend
 

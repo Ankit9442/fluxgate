@@ -30,8 +30,4 @@ public final class ApiKeyDtos {
             return "CreatedApiKey[prefix=" + prefix + "]";
         }
     }
-
-    /** What a valid presented key resolves to. */
-    public record ApiKeyIdentity(UUID keyId, UUID orgId) {
-    }
 }

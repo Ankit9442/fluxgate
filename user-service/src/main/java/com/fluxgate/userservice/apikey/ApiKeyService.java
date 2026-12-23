@@ -4,10 +4,13 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import com.fluxgate.common.events.ApiKeyRevoked;
+import com.fluxgate.common.internal.ApiKeyIdentity;
 import com.fluxgate.userservice.security.Caller;
 import com.fluxgate.userservice.security.Secrets;
 import com.fluxgate.userservice.web.ApiException;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -15,8 +18,10 @@ import org.springframework.transaction.annotation.Transactional;
 public class ApiKeyService {
 
     private final ApiKeyRepository apiKeys;
+    private final ApplicationEventPublisher events;
 
-    ApiKeyService(ApiKeyRepository apiKeys) {
+    ApiKeyService(ApiKeyRepository apiKeys, ApplicationEventPublisher events) {
+        this.events = events;
         this.apiKeys = apiKeys;
     }
 
@@ -34,12 +39,19 @@ public class ApiKeyService {
 
     @Transactional
     public void revoke(UUID orgId, UUID id) {
-        apiKeys.findByIdAndOrgId(id, orgId).orElseThrow(() -> ApiException.notFound("API key")).revoke();
+        var key = apiKeys.findByIdAndOrgId(id, orgId).orElseThrow(() -> ApiException.notFound("API key"));
+        key.revoke();
+        // Sent after commit, and again on a repeated revoke in case the first event was lost
+        events.publishEvent(new ApiKeyRevoked(orgId, id, key.getKeyHash()));
     }
 
-    /** Resolves a presented key. The gateway will use this contract in Phase 3. */
-    public Optional<ApiKeyDtos.ApiKeyIdentity> findActive(String presentedKey) {
-        return apiKeys.findByKeyHashAndRevokedAtIsNull(Secrets.sha256(presentedKey))
-                .map(key -> new ApiKeyDtos.ApiKeyIdentity(key.getId(), key.getOrgId()));
+    /** Resolves a presented key. */
+    public Optional<ApiKeyIdentity> findActive(String presentedKey) {
+        return findActiveByHash(Secrets.sha256(presentedKey));
+    }
+
+    public Optional<ApiKeyIdentity> findActiveByHash(String keyHash) {
+        return apiKeys.findByKeyHashAndRevokedAtIsNull(keyHash)
+                .map(key -> new ApiKeyIdentity(key.getId(), key.getOrgId()));
     }
 }
