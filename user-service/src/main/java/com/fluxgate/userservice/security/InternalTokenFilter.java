@@ -21,10 +21,10 @@ class InternalTokenFilter extends OncePerRequestFilter {
     private final byte[] expected;
     private final HandlerExceptionResolver resolver;
 
-    InternalTokenFilter(String token, HandlerExceptionResolver resolver) {
+    InternalTokenFilter(String variable, String token, HandlerExceptionResolver resolver) {
         // An unset variable can arrive here as the unresolved placeholder
         if (token.length() < 32 || token.startsWith("${")) {
-            throw new IllegalStateException("FLUXGATE_INTERNAL_TOKEN must be set to at least 32 characters");
+            throw new IllegalStateException(variable + " must be set to at least 32 characters");
         }
         this.expected = token.getBytes(StandardCharsets.UTF_8);
         this.resolver = resolver;

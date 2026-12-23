@@ -37,6 +37,10 @@ public class MemberService {
                 organization.getName());
     }
 
+    public boolean isActive(UUID orgId, UUID userId) {
+        return users.findByIdAndOrgIdAndRemovedAtIsNull(userId, orgId).isPresent();
+    }
+
     public List<MemberDtos.Member> list(UUID orgId) {
         return users.findByOrgIdAndRemovedAtIsNullOrderByCreatedAt(orgId).stream()
                 .map(MemberDtos.Member::from)

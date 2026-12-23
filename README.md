@@ -5,7 +5,7 @@ Plug-play-api-gateway
 Needs JDK 21 (`JAVA_HOME` must point to it), Node 24 and Docker.
 
 ```bash
-cp .env.example .env          # then set POSTGRES_PASSWORD, JWT_PRIVATE_KEY and FLUXGATE_INTERNAL_TOKEN (see below)
+cp .env.example .env          # then set POSTGRES_PASSWORD, JWT_PRIVATE_KEY and the two service tokens (see below)
 docker compose up -d
 ./mvnw -B verify
 ```
@@ -56,13 +56,21 @@ Changing the key makes existing access tokens invalid; clients get new ones by r
 
 For local route targets such as `http://localhost:9000`, set `SSRF_ALLOWED_HOSTS=localhost`.
 
-## Internal service credential
+## Internal service credentials
 
-user-service and gateway will not start without `FLUXGATE_INTERNAL_TOKEN`, a random secret of at least 32
-characters that the gateway sends on `/internal/**` calls. Put one in `.env`:
+Two random secrets of at least 32 characters, which must differ, protect user-service's `/internal/**`
+endpoints:
+
+| Variable | Needed by | Opens |
+| --- | --- | --- |
+| `FLUXGATE_INTERNAL_TOKEN` | gateway, user-service | API key and route lookup |
+| `FLUXGATE_ANALYTICS_TOKEN` | analytics-service, user-service | only the "is this user still a member" check |
+
+Neither is accepted where the other belongs. Put both in `.env`:
 
 ```bash
 echo "FLUXGATE_INTERNAL_TOKEN=$(openssl rand -hex 32)" >> .env
+echo "FLUXGATE_ANALYTICS_TOKEN=$(openssl rand -hex 32)" >> .env
 ```
 
 ## Calling an API through the gateway
@@ -88,6 +96,43 @@ The API key is not forwarded; `Authorization` is.
   target may run the request twice unless it also checks the key.
 - **If Redis is down:** requests are not rate limited, and requests with `Idempotency-Key` get 503.
 - **If user-service or Kafka is down:** cached keys and routes work for up to 60 seconds.
+
+## Usage statistics
+
+**These statistics can lose events. Do not use them for billing**, quotas or anything else that needs an
+exact count.
+
+The gateway publishes one event per request that reaches one of your routes, and analytics-service
+(:8082) adds them up per minute. Call it with the access token from user-service:
+
+```bash
+curl -H "Authorization: Bearer $TOKEN" http://localhost:8082/api/analytics/summary
+curl -H "Authorization: Bearer $TOKEN" "http://localhost:8082/api/analytics/timeseries?interval=5m"
+```
+
+| Endpoint | Returns |
+| --- | --- |
+| `GET /api/analytics/summary` | totals for your organization and for each route |
+| `GET /api/analytics/routes/{routeId}` | one route |
+| `GET /api/analytics/timeseries` | points over time; optional `routeId` and `interval` (`1m` to `1d`) |
+
+- `from` and `to` are ISO-8601 instants such as `2026-01-31T10:00:00Z`. The default is the last hour, the
+  longest period 30 days, and periods are widened to whole minutes (in a timeseries, whole intervals).
+- A timeseries has at most 1000 points; more is refused with 400. Intervals without requests are all zeros.
+- `errorRate` is 5xx answers divided by requests. 4xx and 429 are counted separately.
+- Percentiles come from a histogram and are within about 25% of the true value; above 60 s they read 60 s.
+- Requests without a valid key or a matching route are not counted. 429s, idempotency replays and
+  gateway errors are. 429s and clients that gave up (499) are left out of latency.
+- Statistics are kept for 30 days.
+
+**When events are lost:** the gateway never waits for Kafka. It buffers 10,000 events and drops what does
+not fit or cannot be delivered within 30 seconds (metric `fluxgate.usage.dropped`, and a log line once a
+minute). A gateway crash loses its buffer. If analytics-service is down, events wait in Kafka for 7 days.
+The Kafka in `docker-compose.yml` has no volume, so recreating its container loses waiting events.
+
+Records that cannot be processed go to the `fluxgate.usage.DLT` topic (kept 14 days): unreadable ones,
+and events dated more than 5 minutes ahead or more than 7 days back. Keep the hosts' clocks in sync.
+Replaying them is manual.
 
 ## Frontend
 

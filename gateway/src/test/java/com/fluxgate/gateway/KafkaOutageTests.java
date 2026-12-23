@@ -2,7 +2,7 @@ package com.fluxgate.gateway;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.net.http.HttpRequest;
+import java.time.Duration;
 
 import org.junit.jupiter.api.Test;
 
@@ -24,5 +24,19 @@ class KafkaOutageTests extends AbstractGatewayTest {
     void theGatewayStartsAndServes() throws Exception {
         assertThat(status(request(newOrg(), "/orders"))).isEqualTo(200);
         assertThat(status(request("/actuator/health"))).isEqualTo(200);
+    }
+
+    @Test
+    void publishingUsageNeverSlowsRequestsDown() throws Exception {
+        var org = newOrg();
+        status(request(org, "/orders"));
+
+        long start = System.nanoTime();
+        for (int i = 0; i < 20; i++) {
+            assertThat(status(request(org, "/orders"))).isEqualTo(200);
+        }
+
+        // One blocked send takes 2 seconds, so waiting for Kafka even once would show
+        assertThat(Duration.ofNanos(System.nanoTime() - start)).isLessThan(Duration.ofSeconds(2));
     }
 }
