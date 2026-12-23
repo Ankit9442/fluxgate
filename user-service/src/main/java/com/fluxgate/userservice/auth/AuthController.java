@@ -1,6 +1,9 @@
 package com.fluxgate.userservice.auth;
 
+import java.net.InetAddress;
+import java.net.UnknownHostException;
 import java.time.Duration;
+import java.util.Collections;
 import java.util.Map;
 
 import com.fluxgate.userservice.config.AuthProperties;
@@ -27,8 +30,11 @@ class AuthController {
     private final AuthService auth;
     private final AuthProperties properties;
     private final Map<String, Object> publicKeys;
+    private final ClientAddress clientAddress;
 
-    AuthController(AuthService auth, AuthProperties properties, RSAKey signingKey) {
+    AuthController(AuthService auth, AuthProperties properties, RSAKey signingKey,
+            ClientAddress clientAddress) {
+        this.clientAddress = clientAddress;
         this.auth = auth;
         this.properties = properties;
         this.publicKeys = new JWKSet(signingKey).toPublicJWKSet().toJSONObject();
@@ -41,8 +47,11 @@ class AuthController {
 
     @PostMapping("/api/auth/login")
     ResponseEntity<AuthDtos.AccessToken> login(@Valid @RequestBody AuthDtos.Login request,
-            HttpServletRequest http) {
-        return respond(HttpStatus.OK, auth.login(request, http.getRemoteAddr()));
+            HttpServletRequest http) throws UnknownHostException {
+        // The container reports an IP literal, so this does no lookup
+        String ip = clientAddress.of(InetAddress.getByName(http.getRemoteAddr()),
+                Collections.list(http.getHeaders("X-Forwarded-For")));
+        return respond(HttpStatus.OK, auth.login(request, ip));
     }
 
     @PostMapping("/api/auth/refresh")

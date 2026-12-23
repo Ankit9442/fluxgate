@@ -44,14 +44,16 @@ class LoginThrottleTests extends AbstractIntegrationTest {
             attempt(email, "wrong-password", "10.2.0.1");
         }
 
-        var forged = send(json(post("/api/auth/login"), credentials(email, "wrong-password"))
-                .header("X-Forwarded-For", "203.0.113.9")
-                .with(request -> {
-                    request.setRemoteAddr("10.2.0.1");
-                    return request;
-                }));
+        for (int i = 0; i < 3; i++) {
+            var forged = send(json(post("/api/auth/login"), credentials(email, "wrong-password"))
+                    .header("X-Forwarded-For", "203.0.113." + i)
+                    .with(request -> {
+                        request.setRemoteAddr("10.2.0.1");
+                        return request;
+                    }));
 
-        assertThat(forged.getStatus()).isEqualTo(429);
+            assertThat(forged.getStatus()).isEqualTo(429);
+        }
     }
 
     @Test

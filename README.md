@@ -1,6 +1,57 @@
 # fluxgate
 Plug-play-api-gateway
 
+## Run everything in Docker
+
+Needs only Docker. **First stop any services you run on your machine** (`java -jar …`): the gateway
+container publishes port 8080, which they share.
+
+1. `cp .env.example .env`, then set `POSTGRES_PASSWORD` and generate the three secrets:
+   `JWT_PRIVATE_KEY` ([below](#jwt-signing-key-user-service)), `FLUXGATE_INTERNAL_TOKEN` and
+   `FLUXGATE_ANALYTICS_TOKEN` ([below](#internal-service-credentials)). A service refuses to start
+   if a secret it needs is empty or blank.
+2. Build and start, with a small demo API to route to:
+
+   ```bash
+   docker compose -f docker-compose.yml -f docker-compose.demo.yml --profile apps up --build
+   ```
+
+3. Open the dashboard at **http://localhost:8088** and sign up.
+4. Create a route with path `/demo`, target URL `http://demo-upstream:8080`, method GET and POST, and a
+   low rate limit such as 5 so that you can reach it. Then create an API key.
+5. Call it through the gateway:
+
+   ```bash
+   curl -H "X-API-Key: fg_..." http://localhost:8080/demo/hello
+   ```
+
+   The demo API answers with the path it received and whether `X-API-Key` (never, the gateway removes
+   it), `Authorization` and `Cookie` arrived. Repeating the call passes the rate limit, then returns
+   429. The Analytics page shows the requests within a few seconds.
+
+Stop with the same files: `docker compose -f docker-compose.yml -f docker-compose.demo.yml --profile apps down`.
+
+Only the dashboard (`127.0.0.1:8088`) and the gateway (`127.0.0.1:8080`) are added to the ports that
+the databases already publish on localhost. user-service and analytics-service are reachable only
+through Nginx, which forwards `/api/` to them and answers 404 for `/internal`.
+
+**Route targets.** SSRF protection stays on: targets must be public addresses. The demo file allows
+exactly one private host, `demo-upstream`. Without it (`docker compose --profile apps up --build`)
+nothing private is allowed. `SSRF_ALLOWED_HOSTS` from `.env` is not passed to the containers.
+
+**Client addresses.** Login attempts and failed API keys are limited per client address.
+`TRUSTED_PROXY` (IP or CIDR, comma-separated; empty by default) names the proxies whose
+`X-Forwarded-For` is believed, and then only if it holds a single address. The proxy must overwrite
+the header, not append to it. Compose sets it in user-service to Nginx's address and leaves it empty
+in the gateway, which clients reach directly. With Docker Desktop, everything on your machine reaches
+Nginx from the same bridge address, so all local browsers share one login limit.
+
+**A second copy** of the project on one machine needs its own `APPS_SUBNET` and `NGINX_IP`, its own
+project name (`-p`) and its own published ports.
+
+`docker compose up -d` without `--profile apps` still starts only PostgreSQL, Redis and Kafka, and
+needs only `POSTGRES_PASSWORD`.
+
 ## Run locally
 Needs JDK 21 (`JAVA_HOME` must point to it), Node 24 and Docker.
 

@@ -73,6 +73,7 @@ abstract class AbstractIntegrationTest {
     @DynamicPropertySource
     static void signingKey(DynamicPropertyRegistry registry) {
         registry.add("JWT_PRIVATE_KEY", () -> PRIVATE_KEY);
+        registry.add("POSTGRES_PASSWORD", postgres::getPassword);
         registry.add("FLUXGATE_INTERNAL_TOKEN", () -> INTERNAL_TOKEN);
         registry.add("FLUXGATE_ANALYTICS_TOKEN", () -> ANALYTICS_TOKEN);
     }

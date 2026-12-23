@@ -40,8 +40,7 @@ class ApiKeyFilter implements GlobalFilter, Ordered {
 
     @Override
     public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
-        var remote = exchange.getRequest().getRemoteAddress();
-        String ip = remote == null ? "unknown" : remote.getAddress().getHostAddress();
+        String ip = Gate.clientIp(exchange);
         List<String> presented = exchange.getRequest().getHeaders().getOrEmpty(HEADER);
         if (presented.size() != 1 || !FORMAT.matcher(presented.getFirst()).matches()) {
             return limiter.reserve(ip).then(Mono.error(unauthorized()));

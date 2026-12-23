@@ -22,8 +22,17 @@ public final class Gate {
 
     private static final String CALLER = "fluxgate.caller";
     private static final String ROUTE = "fluxgate.route";
+    private static final String CLIENT_IP = "fluxgate.client-ip";
 
     private Gate() {
+    }
+
+    static void clientIp(ServerWebExchange exchange, String ip) {
+        exchange.getAttributes().put(CLIENT_IP, ip);
+    }
+
+    public static String clientIp(ServerWebExchange exchange) {
+        return exchange.getRequiredAttribute(CLIENT_IP);
     }
 
     public static void caller(ServerWebExchange exchange, ApiKeyIdentity caller) {

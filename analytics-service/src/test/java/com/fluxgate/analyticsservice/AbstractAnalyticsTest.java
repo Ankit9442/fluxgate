@@ -64,6 +64,7 @@ public abstract class AbstractAnalyticsTest {
     @DynamicPropertySource
     static void properties(DynamicPropertyRegistry registry) {
         registry.add("FLUXGATE_ANALYTICS_TOKEN", () -> STATUS_TOKEN);
+        registry.add("POSTGRES_PASSWORD", postgres::getPassword);
         registry.add("USER_SERVICE_URL", () -> "http://127.0.0.1:" + userService.getAddress().getPort());
     }
 
